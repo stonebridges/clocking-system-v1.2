@@ -1,4 +1,4 @@
-const CACHE_NAME = "clocking-pwa-v1.2";
+const CACHE_NAME = "clocking-pwa-v1.2.1";
 const APP_SHELL = [
   "./",
   "./index.html",
