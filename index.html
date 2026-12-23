@@ -1,0 +1,2730 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Sistem Clocking v1.2 — PWA Kehadiran</title>
+  <meta name="description" content="Aplikasi web PWA Sistem Clocking v1.2 dengan sokongan Log Masuk Google (Firebase) dan penyegerakan awan.">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Clocking">
+    <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #0d625b;
+      --primary-soft: #ccfbf1;
+      --primary-text: #115e59;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --amber-solid: #d97706;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --red-solid: #dc2626;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #263244;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --primary: #14b8a6;
+      --primary-hover: #2dd4bf;
+      --primary-soft: rgba(20, 184, 166, 0.16);
+      --primary-text: #5eead4;
+      --amber: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --amber-solid: #d97706;
+      --red: #f87171;
+      --red-bg: rgba(220, 38, 38, 0.18);
+      --red-solid: #dc2626;
+      --green: #4ade80;
+      --green-bg: rgba(34, 197, 94, 0.16);
+      --blue: #93c5fd;
+      --blue-bg: rgba(59, 130, 246, 0.18);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.45;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Auth Screen */
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+      background: var(--bg);
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 22px 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+
+    .auth-logo {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.28);
+    }
+
+    .auth-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .auth-card h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .version-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .auth-sub {
+      margin: 8px 0 20px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .btn-google {
+      width: 100%;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+    }
+
+    .btn-google:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--surface-2);
+    }
+
+    .btn-google:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .btn-google:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 14px 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .auth-notice {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: left;
+    }
+
+    .auth-notice strong {
+      color: var(--text);
+    }
+
+    .auth-notice.warn {
+      background: var(--amber-bg);
+      border-color: rgba(217, 119, 6, 0.3);
+      color: var(--amber);
+    }
+
+    .app-shell {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .dot-status {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+    }
+
+    .dot-status.offline {
+      background: #f59e0b;
+    }
+
+    .dot-status.cloud {
+      background: #3b82f6;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .install-pill {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary-text);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+
+    .install-pill:hover {
+      opacity: 0.9;
+    }
+
+    /* Main Content */
+    .main {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Clock Hero Card */
+    .clock-card {
+      text-align: center;
+      padding: 22px 18px 18px;
+    }
+
+    .profile-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px 4px 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      max-width: 100%;
+    }
+
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-chip strong {
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 160px;
+    }
+
+    .clock-time {
+      font-size: clamp(38px, 11vw, 52px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      color: var(--text);
+    }
+
+    .clock-date {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .status-banner {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .status-badge.idle {
+      background: var(--surface);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-badge.working {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .status-badge.break {
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    .status-badge.done {
+      background: var(--primary-soft);
+      color: var(--primary-text);
+    }
+
+    .status-badge.google {
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+
+    .elapsed-box {
+      text-align: right;
+    }
+
+    .elapsed-label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .elapsed-value {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      margin-top: 12px;
+      text-align: left;
+    }
+
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Location / Note */
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .loc-chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .loc-chip.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-text);
+      font-weight: 600;
+    }
+
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .textarea {
+      min-height: 92px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+    }
+
+    /* Action Buttons */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      min-height: 48px;
+      border-radius: 12px;
+      border: none;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-full {
+      grid-column: 1 / -1;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-amber {
+      background: var(--amber-solid);
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: var(--red-solid);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      min-height: 40px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Today Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tl-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .tl-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tl-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tl-dot.in { background: #16a34a; }
+    .tl-dot.break-start { background: #d97706; }
+    .tl-dot.break-end { background: #0284c7; }
+    .tl-dot.out { background: #dc2626; }
+
+    .tl-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .tl-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 240px;
+    }
+
+    .tl-time {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      margin-top: 4px;
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    /* Filter Bar */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-row .select {
+      width: auto;
+      min-width: 115px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    .filter-row .input {
+      flex: 1;
+      min-width: 130px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    /* Record Cards */
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-item {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .record-date {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .record-staff {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .record-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .record-meta strong {
+      color: var(--text);
+    }
+
+    .record-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    /* Account Box in Settings */
+    .account-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .account-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .account-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .account-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .account-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .account-email {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 210px;
+    }
+
+    /* Changelog list */
+    .changelog {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .changelog-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .changelog-item strong {
+      color: var(--primary-text);
+    }
+
+    /* Empty State */
+    .empty {
+      text-align: center;
+      padding: 26px 14px;
+      color: var(--text-muted);
+    }
+
+    .empty svg {
+      opacity: 0.45;
+      margin-bottom: 8px;
+    }
+
+    .empty p {
+      margin: 0 0 12px;
+      font-size: 13px;
+    }
+
+    /* Settings Forms */
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .pwa-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--primary-soft);
+      border: 1px solid rgba(15, 118, 110, 0.25);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    .pwa-box h3 {
+      margin: 0 0 4px;
+      font-size: 14px;
+      color: var(--primary-text);
+    }
+
+    .pwa-box p {
+      margin: 0 0 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 560px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+      z-index: 30;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-steps {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--text);
+    }
+
+    .modal-foot {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(12px);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- SKRIN LOG MASUK -->
+  <section class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo" aria-hidden="true">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15.5 14"></polyline>
+        </svg>
+      </div>
+      <div class="auth-title-row">
+        <h1>Sistem Clocking</h1>
+        <span class="version-badge">v1.2</span>
+      </div>
+      <p class="auth-sub">Rekod kehadiran Clock In, Rehat &amp; Clock Out dengan sokongan akaun Google.</p>
+
+      <button class="btn-google" id="btnGoogleSignIn" type="button">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+          <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+          <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+        </svg>
+        <span id="googleBtnText">Log Masuk dengan Google</span>
+      </button>
+
+      <div class="auth-divider">atau</div>
+
+      <button class="btn btn-outline" id="btnContinueGuest" type="button" style="width:100%;">
+        Teruskan Tanpa Log Masuk (Mod Tempatan)
+      </button>
+
+      <div class="auth-notice" id="authFirebaseNotice">
+        <strong>Status Firebase:</strong> Belum dikonfigurasi. Anda masih boleh gunakan Mod Tempatan sekarang, atau masukkan konfigurasi Firebase dalam <strong>Tetapan</strong> untuk aktifkan Log Masuk Google sebenar.
+      </div>
+    </div>
+  </section>
+
+  <!-- APLIKASI UTAMA -->
+  <div class="app-shell hidden" id="appShell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-text-row">
+            <h1>Sistem Clocking</h1>
+            <span class="version-badge">v1.2</span>
+          </div>
+          <div class="brand-meta">
+            <span class="dot-status" id="netDot"></span>
+            <span id="netLabel">Sedia Luar Talian</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="install-pill" id="installHeaderBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <path d="M5 21h14"></path>
+          </svg>
+          <span id="installHeaderLabel">Pasang</span>
+        </button>
+        <button class="icon-btn" id="themeBtn" type="button" title="Tukar tema gelap/cerah" aria-label="Tukar tema gelap atau cerah">
+          <svg id="themeIcon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- TAB 1: CLOCKING -->
+      <section class="view active" id="view-clock">
+        <div class="card clock-card">
+          <div class="profile-chip">
+            <span class="avatar" id="chipAvatar">P</span>
+            <strong id="displayStaffName">Pekerja</strong>
+            <span>•</span>
+            <span id="displayStaffId">ID: EMP-001</span>
+          </div>
+          <div class="clock-time" id="liveClock">--:--:--</div>
+          <div class="clock-date" id="liveDate">Memuatkan tarikh...</div>
+
+          <div class="status-banner">
+            <div>
+              <span class="status-badge idle" id="statusBadge">Belum Masuk</span>
+              <div style="font-size:11px; color:var(--text-muted); margin-top:4px;" id="statusSub">Tekan Clock In untuk mula syif</div>
+            </div>
+            <div class="elapsed-box">
+              <div class="elapsed-label" id="elapsedLabel">Tempoh Bekerja</div>
+              <div class="elapsed-value" id="elapsedValue">00:00:00</div>
+            </div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-head">
+              <span id="progressLabel">Sasaran Syif (8 jam)</span>
+              <span id="progressPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Location & Note -->
+        <div class="card">
+          <span class="field-label">Lokasi Kerja &amp; Nota</span>
+          <div class="chip-row" id="locationChips">
+            <button type="button" class="loc-chip active" data-loc="Pejabat">Pejabat</button>
+            <button type="button" class="loc-chip" data-loc="Kerja Dari Rumah">Kerja Dari Rumah</button>
+            <button type="button" class="loc-chip" data-loc="Luar Tapak">Luar Tapak</button>
+          </div>
+          <input class="input" id="sessionNote" type="text" placeholder="Nota tambahan (pilihan, cth: tugasan atau sebab lewat)" maxlength="120">
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions-grid">
+          <button class="btn btn-primary btn-full" id="btnClockIn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            Clock In (Masuk)
+          </button>
+          <button class="btn btn-amber" id="btnBreak" type="button" disabled>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+              <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+              <line x1="6" y1="1" x2="6" y2="4"></line>
+              <line x1="10" y1="1" x2="10" y2="4"></line>
+            </svg>
+            <span id="btnBreakText">Mula Rehat</span>
+          </button>
+          <button class="btn btn-danger" id="btnClockOut" type="button" disabled>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            Clock Out (Keluar)
+          </button>
+        </div>
+
+        <!-- Today's Activity -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">Aktiviti Hari Ini</h2>
+            <span class="section-sub" id="todayBreakSummary">Rehat: 0m</span>
+          </div>
+          <div class="timeline" id="todayTimeline"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: REKOD -->
+      <section class="view" id="view-history">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Jumlah Hari Rekod</div>
+            <div class="kpi-val" id="kpiDays">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Jumlah Jam Bersih</div>
+            <div class="kpi-val" id="kpiHours">0.0j</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Purata / Sesi</div>
+            <div class="kpi-val" id="kpiAvg">0.0j</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Lebih Masa (OT)</div>
+            <div class="kpi-val" id="kpiOt">0.0j</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head" style="flex-wrap:wrap;">
+            <h2 class="section-title">Sejarah Kehadiran</h2>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-outline btn-sm" id="btnManualAdd" type="button">+ Rekod</button>
+              <button class="btn btn-outline btn-sm" id="btnExportCsv" type="button">Eksport CSV</button>
+            </div>
+          </div>
+
+          <div class="filter-row" style="margin-bottom:12px;">
+            <select class="select" id="filterPeriod" aria-label="Tapis tempoh">
+              <option value="all">Semua Masa</option>
+              <option value="7">7 Hari Lepas</option>
+              <option value="30">30 Hari Lepas</option>
+            </select>
+            <input class="input" id="filterQuery" type="search" placeholder="Cari nota, lokasi, nama...">
+          </div>
+
+          <div class="record-list" id="recordList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: TETAPAN -->
+      <section class="view" id="view-settings">
+        <!-- Akaun Semasa -->
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">Akaun Pengguna</h2>
+            <span class="status-badge idle" id="accountModeBadge">Mod Tempatan</span>
+          </div>
+          <div class="account-card">
+            <div class="account-info">
+              <div class="account-avatar" id="settingsAvatar">P</div>
+              <div style="min-width:0;">
+                <div class="account-name" id="settingsAccName">Pekerja</div>
+                <div class="account-email" id="settingsAccEmail">Data disimpan pada peranti ini</div>
+              </div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="btnSignOutOrSwitch" type="button">Tukar</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            <button class="btn btn-outline btn-sm" id="btnOpenFirebaseModal" type="button">Konfigurasi Firebase (Google)</button>
+            <button class="btn btn-outline btn-sm hidden" id="btnCloudSyncNow" type="button">Segerak Awan Sekarang</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">Profil Pekerja &amp; Syif</h2>
+          </div>
+          <form class="form-stack" id="settingsForm">
+            <div class="form-group">
+              <label for="inputStaffName">Nama Penuh</label>
+              <input class="input" id="inputStaffName" type="text" required maxlength="60" placeholder="Cth: Ahmad Faiz">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="inputStaffId">ID Pekerja</label>
+                <input class="input" id="inputStaffId" type="text" required maxlength="24" placeholder="EMP-001">
+              </div>
+              <div class="form-group">
+                <label for="inputShiftHours">Sasaran Syif (Jam)</label>
+                <input class="input" id="inputShiftHours" type="number" min="1" max="16" step="0.5" required>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="inputRole">Jawatan / Bahagian</label>
+              <input class="input" id="inputRole" type="text" maxlength="50" placeholder="Cth: Operasi / Pentadbiran">
+            </div>
+            <button class="btn btn-primary" type="submit" style="min-height:42px;">Simpan Tetapan</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="pwa-box">
+            <h3>Status Pemasangan PWA</h3>
+            <p id="pwaStatusText">Boleh dipasang pada skrin utama Android &amp; iPhone sebagai aplikasi penuh tanpa bar pelayar.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btnPwaInstallCard" type="button">Panduan Pasang di Telefon</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">Versi &amp; Nota Keluaran</h2>
+            <span class="version-badge">v1.2</span>
+          </div>
+          <div class="changelog">
+            <div class="changelog-item">
+              <strong>v1.2 (Terkini)</strong> — Tambahan skrin log masuk, sokongan <em>Sign in with Google</em> (Firebase Auth), profil berasingan ikut akaun, pilihan penyegerakan Firestore, dan lencana versi aplikasi.
+            </div>
+            <div class="changelog-item">
+              <strong>v1.0</strong> — Keluaran asal PWA: Clock In/Out, Rehat, garis masa harian, sejarah &amp; KPI, eksport CSV, dan sokongan luar talian.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2 class="section-title">Pengurusan Data Tempatan</h2>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted); margin:0 0 12px;">
+            Rekod diasingkan mengikut akaun pengguna supaya data pekerja tidak bercampur jika berkongsi peranti.
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" id="btnLoadSample" type="button">Muat Data Contoh</button>
+            <button class="btn btn-outline btn-sm" id="btnClearData" type="button" style="color:var(--red); border-color:var(--red-bg);">Padam Semua Rekod</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Nav -->
+    <nav class="bottom-nav" aria-label="Navigasi utama">
+      <button class="nav-btn active" type="button" data-tab="clock">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15 14"></polyline>
+        </svg>
+        <span>Clocking</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="history">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="8" y1="13" x2="16" y2="13"></line>
+          <line x1="8" y1="17" x2="13" y2="17"></line>
+        </svg>
+        <span>Rekod</span>
+      </button>
+      <button class="nav-btn" type="button" data-tab="settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+        <span>Tetapan</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Firebase Config Modal -->
+  <div class="modal-backdrop" id="firebaseModal" role="dialog" aria-modal="true" aria-labelledby="firebaseModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="firebaseModalTitle">Konfigurasi Google Login (Firebase)</h2>
+        <button class="icon-btn" type="button" data-close="firebaseModal" aria-label="Tutup">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px; font-size:12px; color:var(--text-muted);">
+        <p style="margin:0;">
+          Tampal objek <strong>JSON</strong> konfigurasi projek Firebase anda (atau sunting pembolehubah <code>DEFAULT_FIREBASE_CONFIG</code> terus dalam fail <code>index.html</code> di GitHub supaya terpakai untuk semua pekerja):
+        </p>
+        <textarea class="textarea" id="firebaseConfigInput" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+        <ol class="modal-steps" style="font-size:12px;">
+          <li>Buka <strong>Firebase Console</strong> → cipta projek percuma → tambah Web App.</li>
+          <li>Aktifkan <strong>Authentication → Sign-in method → Google</strong>.</li>
+          <li>Di <strong>Authentication → Settings → Authorized domains</strong>, tambah domain GitHub Pages anda (cth: <code>namapengguna.github.io</code>).</li>
+          <li>(Pilihan) Aktifkan <strong>Firestore Database</strong> untuk simpanan awan automatik.</li>
+        </ol>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline btn-sm" type="button" id="btnResetFirebaseConfig" style="color:var(--red);">Padam</button>
+        <button class="btn btn-primary btn-sm" type="button" id="btnSaveFirebaseConfig">Simpan &amp; Muat Semula</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal -->
+  <div class="modal-backdrop" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="installModalTitle">Pasang di Telefon (PWA)</h2>
+        <button class="icon-btn" type="button" data-close="installModal" aria-label="Tutup">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <p style="margin:0; font-size:13px; color:var(--text-muted);">
+          Untuk memasang sebagai aplikasi di telefon, buka pautan HTTPS laman anda (contohnya di GitHub Pages atau Netlify):
+        </p>
+        <div>
+          <strong style="font-size:13px;">Android (Google Chrome)</strong>
+          <ol class="modal-steps" style="margin-top:4px;">
+            <li>Buka laman HTTPS dalam Chrome.</li>
+            <li>Tekan butang <strong>Pasang</strong> di bahagian atas atau menu <strong>⋮</strong>.</li>
+            <li>Pilih <strong>Add to Home screen / Install app</strong>.</li>
+          </ol>
+        </div>
+        <div>
+          <strong style="font-size:13px;">iPhone / iPad (Safari)</strong>
+          <ol class="modal-steps" style="margin-top:4px;">
+            <li>Buka laman HTTPS dalam Safari.</li>
+            <li>Tekan ikon <strong>Kongsi (Share)</strong> di bar bawah.</li>
+            <li>Pilih <strong>Add to Home Screen</strong> dan tekan <strong>Add</strong>.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary btn-sm" type="button" data-close="installModal">Faham</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual / Edit Record Modal -->
+  <div class="modal-backdrop" id="recordModal" role="dialog" aria-modal="true" aria-labelledby="recordModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="recordModalTitle">Tambah Rekod Manual</h2>
+        <button class="icon-btn" type="button" data-close="recordModal" aria-label="Tutup">✕</button>
+      </div>
+      <form class="form-stack" id="recordForm">
+        <input type="hidden" id="editRecordId">
+        <div class="form-group">
+          <label for="recDate">Tarikh</label>
+          <input class="input" id="recDate" type="date" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="recIn">Masa Masuk</label>
+            <input class="input" id="recIn" type="time" required>
+          </div>
+          <div class="form-group">
+            <label for="recOut">Masa Keluar</label>
+            <input class="input" id="recOut" type="time" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="recBreakMin">Rehat (Minit)</label>
+            <input class="input" id="recBreakMin" type="number" min="0" max="240" value="60" required>
+          </div>
+          <div class="form-group">
+            <label for="recLocation">Lokasi</label>
+            <select class="select" id="recLocation">
+              <option value="Pejabat">Pejabat</option>
+              <option value="Kerja Dari Rumah">Kerja Dari Rumah</option>
+              <option value="Luar Tapak">Luar Tapak</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="recNote">Nota</label>
+          <input class="input" id="recNote" type="text" maxlength="120" placeholder="Pilihan">
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline btn-sm" type="button" data-close="recordModal">Batal</button>
+          <button class="btn btn-primary btn-sm" type="submit">Simpan Rekod</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div class="modal-backdrop" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="confirmTitle">Pengesahan</h2>
+        <button class="icon-btn" type="button" data-close="confirmModal" aria-label="Tutup">✕</button>
+      </div>
+      <p id="confirmMessage" style="margin:0; font-size:13px; color:var(--text-muted);"></p>
+      <div class="modal-foot">
+        <button class="btn btn-outline btn-sm" type="button" data-close="confirmModal">Batal</button>
+        <button class="btn btn-danger btn-sm" type="button" id="confirmOkBtn">Teruskan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const APP_VERSION = "1.2";
+
+      /* ==============================================================
+       * TETAPAN FIREBASE (Tampal maklumat projek Firebase anda di sini)
+       * Jika dibiarkan kosong, aplikasi akan berjalan dalam Mod Tempatan
+       * dan konfigurasi juga boleh ditampal melalui menu Tetapan.
+       * ============================================================== */
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: "",
+        authDomain: "",
+        projectId: "",
+        storageBucket: "",
+        messagingSenderId: "",
+        appId: ""
+      };
+
+      const META_KEY = "clocking_pwa_meta_v12";
+      const FB_CFG_KEY = "clocking_pwa_firebase_cfg_v12";
+      const LEGACY_V1_KEY = "clocking_pwa_state_v1";
+
+      const defaultAppData = {
+        profile: {
+          name: "Pekerja",
+          staffId: "EMP-001",
+          role: "Kakitangan",
+          shiftHours: 8
+        },
+        selectedLocation: "Pejabat",
+        activeSession: null,
+        records: []
+      };
+
+      function safeGetJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function safeSetJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {
+          // Ignore quota or privacy mode errors
+        }
+      }
+
+      function safeRemove(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch (e) {
+          // Ignore
+        }
+      }
+
+      let meta = Object.assign({ theme: "light", mode: "none", lastUser: null }, safeGetJson(META_KEY, {}));
+      let currentUser = meta.mode === "guest" ? { uid: "local", displayName: "Mod Tempatan", email: "", photoURL: "", isGoogle: false } : null;
+      let state = structuredClone(defaultAppData);
+      let deferredPrompt = null;
+      let confirmCallback = null;
+      let tickTimer = null;
+
+      let firebaseReady = false;
+      let fbAuth = null;
+      let fbDb = null;
+      let cloudSynced = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      function getActiveFirebaseConfig() {
+        if (DEFAULT_FIREBASE_CONFIG.apiKey && DEFAULT_FIREBASE_CONFIG.authDomain && DEFAULT_FIREBASE_CONFIG.projectId) {
+          return DEFAULT_FIREBASE_CONFIG;
+        }
+        const saved = safeGetJson(FB_CFG_KEY, null);
+        if (saved && saved.apiKey && saved.authDomain && saved.projectId) {
+          return saved;
+        }
+        return null;
+      }
+
+      function dataStorageKey() {
+        if (currentUser && currentUser.isGoogle && currentUser.uid) {
+          return `clocking_pwa_v12_uid_${currentUser.uid}`;
+        }
+        return LEGACY_V1_KEY;
+      }
+
+      function loadUserState() {
+        const key = dataStorageKey();
+        const saved = safeGetJson(key, null);
+        if (saved) {
+          state = {
+            ...structuredClone(defaultAppData),
+            ...saved,
+            profile: { ...defaultAppData.profile, ...(saved.profile || {}) },
+            records: Array.isArray(saved.records) ? saved.records : []
+          };
+        } else {
+          state = structuredClone(defaultAppData);
+          if (currentUser && currentUser.isGoogle) {
+            state.profile.name = currentUser.displayName || "Pekerja";
+            state.profile.staffId = currentUser.email ? currentUser.email.split("@")[0].toUpperCase().slice(0, 12) : "EMP-G";
+          }
+        }
+      }
+
+      function saveUserState(skipCloud) {
+        safeSetJson(dataStorageKey(), state);
+        if (!skipCloud && currentUser && currentUser.isGoogle && fbDb && navigator.onLine !== false) {
+          pushToCloud(true);
+        }
+      }
+
+      function saveMeta() {
+        safeSetJson(META_KEY, meta);
+      }
+
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+      }
+
+      function openModal(id) {
+        $(id).classList.add("open");
+      }
+
+      function closeModal(id) {
+        $(id).classList.remove("open");
+      }
+
+      function openConfirm(title, message, okLabel, onOk) {
+        $("confirmTitle").textContent = title;
+        $("confirmMessage").textContent = message;
+        $("confirmOkBtn").textContent = okLabel || "Ya, Teruskan";
+        confirmCallback = onOk;
+        openModal("confirmModal");
+      }
+
+      function pad(n) {
+        return String(n).padStart(2, "0");
+      }
+
+      function formatDuration(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${pad(h)}:${pad(m)}:${pad(s)}`;
+      }
+
+      function formatShortHm(ms) {
+        const totalMin = Math.max(0, Math.floor(ms / 60000));
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        if (h === 0) return `${m}m`;
+        return m === 0 ? `${h}j` : `${h}j ${m}m`;
+      }
+
+      function formatTime(ts) {
+        return new Date(ts).toLocaleTimeString("ms-MY", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true
+        });
+      }
+
+      function formatDateKey(date) {
+        const d = date instanceof Date ? date : new Date(date);
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      function formatDisplayDate(dateStr) {
+        const parts = dateStr.split("-").map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.toLocaleDateString("ms-MY", {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function calcBreakMs(breaks, nowTs) {
+        if (!Array.isArray(breaks)) return 0;
+        return breaks.reduce((sum, b) => sum + Math.max(0, (b.end || nowTs) - b.start), 0);
+      }
+
+      function isOnBreak(session) {
+        if (!session || !session.breaks || session.breaks.length === 0) return false;
+        return !session.breaks[session.breaks.length - 1].end;
+      }
+
+      function getInitial(name) {
+        const s = String(name || "P").trim();
+        return s ? s.charAt(0).toUpperCase() : "P";
+      }
+
+      // Dynamic script loader for Firebase SDK (only runs when config exists)
+      function loadScriptOnce(src) {
+        return new Promise((resolve, reject) => {
+          const existing = document.querySelector(`script[src="${src}"]`);
+          if (existing) {
+            if (existing.dataset.loaded === "1") return resolve();
+            existing.addEventListener("load", resolve);
+            existing.addEventListener("error", reject);
+            return;
+          }
+          const s = document.createElement("script");
+          s.src = src;
+          s.async = true;
+          s.onload = () => {
+            s.dataset.loaded = "1";
+            resolve();
+          };
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+
+      async function initFirebaseIfConfigured() {
+        const cfg = getActiveFirebaseConfig();
+        const notice = $("authFirebaseNotice");
+        if (!cfg) {
+          firebaseReady = false;
+          notice.className = "auth-notice";
+          notice.innerHTML = '<strong>Status Firebase:</strong> Belum dikonfigurasi. Anda boleh teruskan dengan <strong>Mod Tempatan</strong> sekarang, atau masukkan konfigurasi Firebase dalam <strong>Tetapan</strong> untuk aktifkan Log Masuk Google sebenar.';
+          return false;
+        }
+
+        try {
+          notice.className = "auth-notice";
+          notice.textContent = "Menghubungkan ke perkhidmatan Google Sign-In...";
+          await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js");
+          await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js");
+          await loadScriptOnce("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js");
+
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(cfg);
+          }
+          fbAuth = window.firebase.auth();
+          try {
+            fbDb = window.firebase.firestore();
+          } catch (e) {
+            fbDb = null;
+          }
+          firebaseReady = true;
+          notice.className = "auth-notice";
+          notice.innerHTML = `<strong>Firebase Sedia:</strong> Projek <code>${escapeHtml(cfg.projectId)}</code> disambungkan. Tekan butang Google di atas untuk log masuk.`;
+
+          fbAuth.onAuthStateChanged(async (user) => {
+            if (user) {
+              currentUser = {
+                uid: user.uid,
+                displayName: user.displayName || "Pekerja Google",
+                email: user.email || "",
+                photoURL: user.photoURL || "",
+                isGoogle: true
+              };
+              meta.mode = "google";
+              saveMeta();
+              loadUserState();
+              enterApp();
+              await pullFromCloud();
+            }
+          });
+          return true;
+        } catch (err) {
+          firebaseReady = false;
+          notice.className = "auth-notice warn";
+          notice.textContent = "Gagal memuatkan Firebase (mungkin tiada internet). Gunakan Mod Tempatan dahulu.";
+          return false;
+        }
+      }
+
+      async function pushToCloud(silent) {
+        if (!currentUser || !currentUser.isGoogle || !fbDb) return;
+        try {
+          await fbDb.collection("clocking_users").doc(currentUser.uid).set({
+            profile: state.profile,
+            selectedLocation: state.selectedLocation,
+            activeSession: state.activeSession || null,
+            records: state.records || [],
+            updatedAt: Date.now(),
+            appVersion: APP_VERSION
+          }, { merge: true });
+          cloudSynced = true;
+          updateOnlineStatus();
+          if (!silent) showToast("Data berjaya disegerakkan ke awan.");
+        } catch (e) {
+          cloudSynced = false;
+          updateOnlineStatus();
+          if (!silent) showToast("Tidak dapat menyegerak Firestore (semak rules/internet).");
+        }
+      }
+
+      async function pullFromCloud() {
+        if (!currentUser || !currentUser.isGoogle || !fbDb) return;
+        try {
+          const snap = await fbDb.collection("clocking_users").doc(currentUser.uid).get();
+          if (snap.exists) {
+            const remote = snap.data();
+            if (remote && Array.isArray(remote.records)) {
+              const localCount = state.records.length;
+              if (remote.records.length >= localCount || remote.updatedAt) {
+                state = {
+                  ...structuredClone(defaultAppData),
+                  profile: { ...defaultAppData.profile, ...(remote.profile || state.profile) },
+                  selectedLocation: remote.selectedLocation || state.selectedLocation,
+                  activeSession: remote.activeSession || null,
+                  records: remote.records
+                };
+                saveUserState(true);
+                renderAll();
+              }
+            }
+          }
+          cloudSynced = true;
+          updateOnlineStatus();
+        } catch (e) {
+          cloudSynced = false;
+          updateOnlineStatus();
+        }
+      }
+
+      async function handleGoogleSignIn() {
+        if (!firebaseReady || !fbAuth) {
+          const ok = await initFirebaseIfConfigured();
+          if (!ok || !fbAuth) {
+            openModal("firebaseModal");
+            showToast("Sila masukkan konfigurasi Firebase dahulu.");
+            return;
+          }
+        }
+        const btn = $("btnGoogleSignIn");
+        const txt = $("googleBtnText");
+        btn.disabled = true;
+        txt.textContent = "Membuka Google Sign-In...";
+        try {
+          const provider = new window.firebase.auth.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: "select_account" });
+          await fbAuth.signInWithPopup(provider);
+        } catch (err) {
+          if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+            try {
+              const provider = new window.firebase.auth.GoogleAuthProvider();
+              await fbAuth.signInWithRedirect(provider);
+              return;
+            } catch (e2) {
+              showToast("Log masuk Google tidak disokong pada mod pratonton ini.");
+            }
+          } else if (err && err.code === "auth/popup-closed-by-user") {
+            showToast("Log masuk dibatalkan.");
+          } else if (err && err.code === "auth/unauthorized-domain") {
+            showToast("Domain ini belum ditambah dalam Firebase Authorized domains.");
+          } else {
+            showToast("Ralat log masuk Google. Semak tetapan Firebase.");
+          }
+        } finally {
+          btn.disabled = false;
+          txt.textContent = "Log Masuk dengan Google";
+        }
+      }
+
+      function enterApp() {
+        $("authScreen").classList.add("hidden");
+        $("appShell").classList.remove("hidden");
+        renderAll();
+        if (tickTimer) clearInterval(tickTimer);
+        tickTimer = setInterval(renderLiveClock, 1000);
+      }
+
+      function showAuthScreen() {
+        $("appShell").classList.add("hidden");
+        $("authScreen").classList.remove("hidden");
+        if (tickTimer) {
+          clearInterval(tickTimer);
+          tickTimer = null;
+        }
+      }
+
+      // Theme
+      function applyTheme() {
+        document.documentElement.setAttribute("data-theme", meta.theme === "dark" ? "dark" : "light");
+        $("themeIcon").innerHTML = meta.theme === "dark"
+          ? '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+      }
+
+      // Network & Sync status
+      function updateOnlineStatus() {
+        const online = navigator.onLine !== false;
+        const dot = $("netDot");
+        const label = $("netLabel");
+        if (!online) {
+          dot.className = "dot-status offline";
+          label.textContent = "Mod Luar Talian";
+        } else if (currentUser && currentUser.isGoogle && cloudSynced) {
+          dot.className = "dot-status cloud";
+          label.textContent = "Disegerak ke Awan";
+        } else {
+          dot.className = "dot-status";
+          label.textContent = "Sedia Luar Talian";
+        }
+      }
+
+      function updatePwaStatus() {
+        const isStandalone = window.matchMedia && (
+          window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true
+        );
+        if (isStandalone) {
+          $("installHeaderBtn").style.display = "none";
+          $("pwaStatusText").textContent = `Aplikasi v${APP_VERSION} sedang berjalan sebagai PWA pada peranti anda.`;
+          $("btnPwaInstallCard").textContent = "Lihat Panduan Semula";
+        } else if (deferredPrompt) {
+          $("installHeaderLabel").textContent = "Pasang";
+          $("pwaStatusText").textContent = "Peranti anda menyokong pemasangan terus. Tekan butang Pasang di bahagian atas.";
+        }
+      }
+
+      function renderAvatar(el, user, fallbackName) {
+        if (user && user.isGoogle && user.photoURL) {
+          el.innerHTML = `<img src="${escapeHtml(user.photoURL)}" alt="Foto profil" referrerpolicy="no-referrer">`;
+        } else {
+          el.textContent = getInitial(fallbackName);
+        }
+      }
+
+      function renderLiveClock() {
+        const now = new Date();
+        const nowTs = now.getTime();
+        $("liveClock").textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        $("liveDate").textContent = now.toLocaleDateString("ms-MY", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          year: "numeric"
+        });
+
+        const shiftTargetMs = (Number(state.profile.shiftHours) || 8) * 3600000;
+        $("progressLabel").textContent = `Sasaran Syif (${state.profile.shiftHours} jam)`;
+
+        const session = state.activeSession;
+        const badge = $("statusBadge");
+        const statusSub = $("statusSub");
+        const elapsedLabel = $("elapsedLabel");
+        const elapsedValue = $("elapsedValue");
+
+        if (!session) {
+          const todayKey = formatDateKey(now);
+          const todayDone = state.records.find((r) => r.dateStr === todayKey);
+          if (todayDone) {
+            const netMs = Math.max(0, todayDone.clockOut - todayDone.clockIn - (todayDone.breakMs || 0));
+            const pct = Math.min(100, Math.round((netMs / shiftTargetMs) * 100));
+            badge.className = "status-badge done";
+            badge.textContent = "Selesai Hari Ini";
+            statusSub.textContent = `Keluar pada ${formatTime(todayDone.clockOut)}`;
+            elapsedLabel.textContent = "Jumlah Hari Ini";
+            elapsedValue.textContent = formatDuration(netMs);
+            $("progressFill").style.width = `${pct}%`;
+            $("progressPct").textContent = `${pct}%`;
+          } else {
+            badge.className = "status-badge idle";
+            badge.textContent = "Belum Masuk";
+            statusSub.textContent = "Tekan Clock In untuk mula syif";
+            elapsedLabel.textContent = "Tempoh Bekerja";
+            elapsedValue.textContent = "00:00:00";
+            $("progressFill").style.width = "0%";
+            $("progressPct").textContent = "0%";
+          }
+          $("todayBreakSummary").textContent = todayDone
+            ? `Rehat: ${formatShortHm(todayDone.breakMs || 0)}`
+            : "Rehat: 0m";
+          return;
+        }
+
+        const breakMs = calcBreakMs(session.breaks, nowTs);
+        const netWorkMs = Math.max(0, nowTs - session.clockIn - breakMs);
+        const pct = Math.min(100, Math.round((netWorkMs / shiftTargetMs) * 100));
+
+        if (isOnBreak(session)) {
+          const curBreak = session.breaks[session.breaks.length - 1];
+          badge.className = "status-badge break";
+          badge.textContent = "Sedang Rehat";
+          statusSub.textContent = `Mula rehat ${formatTime(curBreak.start)}`;
+          elapsedLabel.textContent = "Tempoh Rehat";
+          elapsedValue.textContent = formatDuration(nowTs - curBreak.start);
+        } else {
+          badge.className = "status-badge working";
+          badge.textContent = "Sedang Bekerja";
+          statusSub.textContent = `Masuk ${formatTime(session.clockIn)} • ${session.location}`;
+          elapsedLabel.textContent = "Tempoh Bekerja";
+          elapsedValue.textContent = formatDuration(netWorkMs);
+        }
+
+        $("progressFill").style.width = `${pct}%`;
+        $("progressPct").textContent = `${pct}%`;
+        $("todayBreakSummary").textContent = `Rehat: ${formatShortHm(breakMs)}`;
+      }
+
+      function renderClockTab() {
+        $("displayStaffName").textContent = state.profile.name;
+        $("displayStaffId").textContent = `ID: ${state.profile.staffId}`;
+        renderAvatar($("chipAvatar"), currentUser, state.profile.name);
+
+        document.querySelectorAll("#locationChips .loc-chip").forEach((chip) => {
+          chip.classList.toggle("active", chip.dataset.loc === state.selectedLocation);
+        });
+
+        const session = state.activeSession;
+        const onBreak = isOnBreak(session);
+
+        $("btnClockIn").disabled = Boolean(session);
+        $("btnBreak").disabled = !session;
+        $("btnClockOut").disabled = !session;
+        $("btnBreakText").textContent = onBreak ? "Tamat Rehat" : "Mula Rehat";
+
+        const todayKey = formatDateKey(new Date());
+        let events = [];
+        if (session) {
+          events = session.events || [];
+        } else {
+          const todayRecs = state.records.filter((r) => r.dateStr === todayKey);
+          todayRecs.forEach((r) => {
+            if (Array.isArray(r.events) && r.events.length) {
+              events = events.concat(r.events);
+            } else {
+              events.push({ type: "in", label: "Clock In", time: r.clockIn, note: r.location + (r.note ? " — " + r.note : "") });
+              events.push({ type: "out", label: "Clock Out", time: r.clockOut, note: "Selesai syif" });
+            }
+          });
+        }
+
+        const tl = $("todayTimeline");
+        if (events.length === 0) {
+          tl.innerHTML = `<div class="empty" style="padding:14px 8px;">
+            <p style="margin:0;">Belum ada aktiviti direkodkan hari ini.</p>
+          </div>`;
+        } else {
+          tl.innerHTML = events
+            .slice()
+            .sort((a, b) => a.time - b.time)
+            .map((ev) => `
+              <div class="tl-item">
+                <div class="tl-left">
+                  <span class="tl-dot ${escapeHtml(ev.type)}"></span>
+                  <div>
+                    <div class="tl-name">${escapeHtml(ev.label)}</div>
+                    ${ev.note ? `<div class="tl-note">${escapeHtml(ev.note)}</div>` : ""}
+                  </div>
+                </div>
+                <div class="tl-time">${formatTime(ev.time)}</div>
+              </div>
+            `)
+            .join("");
+        }
+
+        renderLiveClock();
+      }
+
+      function getFilteredRecords() {
+        const period = $("filterPeriod").value;
+        const query = ($("filterQuery").value || "").trim().toLowerCase();
+        const now = Date.now();
+        return state.records
+          .slice()
+          .sort((a, b) => b.clockIn - a.clockIn)
+          .filter((r) => {
+            if (period !== "all") {
+              const days = Number(period);
+              if (now - r.clockIn > days * 86400000) return false;
+            }
+            if (query) {
+              const hay = `${r.dateStr} ${r.staffName} ${r.staffId} ${r.location} ${r.note || ""}`.toLowerCase();
+              if (!hay.includes(query)) return false;
+            }
+            return true;
+          });
+      }
+
+      function renderHistoryTab() {
+        const filtered = getFilteredRecords();
+        const shiftTargetMs = (Number(state.profile.shiftHours) || 8) * 3600000;
+
+        let totalNetMs = 0;
+        let totalOtMs = 0;
+        filtered.forEach((r) => {
+          const net = Math.max(0, r.clockOut - r.clockIn - (r.breakMs || 0));
+          totalNetMs += net;
+          if (net > shiftTargetMs) totalOtMs += net - shiftTargetMs;
+        });
+
+        const totalDays = new Set(filtered.map((r) => r.dateStr)).size;
+        const avgHours = filtered.length ? (totalNetMs / filtered.length / 3600000) : 0;
+
+        $("kpiDays").textContent = String(totalDays);
+        $("kpiHours").textContent = `${(totalNetMs / 3600000).toFixed(1)}j`;
+        $("kpiAvg").textContent = `${avgHours.toFixed(1)}j`;
+        $("kpiOt").textContent = `${(totalOtMs / 3600000).toFixed(1)}j`;
+
+        const list = $("recordList");
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="empty">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <p>Tiada rekod kehadiran dijumpai.</p>
+            <button class="btn btn-outline btn-sm" type="button" id="emptySampleBtn">Muat Data Contoh</button>
+          </div>`;
+          const btn = $("emptySampleBtn");
+          if (btn) btn.addEventListener("click", loadSampleData);
+          return;
+        }
+
+        list.innerHTML = filtered.map((r) => {
+          const netMs = Math.max(0, r.clockOut - r.clockIn - (r.breakMs || 0));
+          const netHrs = netMs / 3600000;
+          const targetHrs = Number(state.profile.shiftHours) || 8;
+          let badgeClass = "working";
+          let badgeLabel = "Tepat Syif";
+          if (netHrs > targetHrs + 0.08) {
+            badgeClass = "done";
+            badgeLabel = `OT +${(netHrs - targetHrs).toFixed(1)}j`;
+          } else if (netHrs < targetHrs - 0.15) {
+            badgeClass = "break";
+            badgeLabel = "Kurang Syif";
+          }
+
+          return `
+            <div class="record-item" data-id="${escapeHtml(r.id)}">
+              <div class="record-top">
+                <div>
+                  <div class="record-date">${formatDisplayDate(r.dateStr)}</div>
+                  <div class="record-staff">${escapeHtml(r.staffName)} (${escapeHtml(r.staffId)}) • ${escapeHtml(r.location)}</div>
+                </div>
+                <span class="status-badge ${badgeClass}">${badgeLabel}</span>
+              </div>
+              <div class="record-meta">
+                <span>Masuk: <strong>${formatTime(r.clockIn)}</strong></span>
+                <span>Keluar: <strong>${formatTime(r.clockOut)}</strong></span>
+                <span>Rehat: <strong>${formatShortHm(r.breakMs || 0)}</strong></span>
+                <span>Bersih: <strong>${formatShortHm(netMs)}</strong></span>
+              </div>
+              ${r.note ? `<div style="font-size:12px; color:var(--text-muted);">Nota: ${escapeHtml(r.note)}</div>` : ""}
+              <div class="record-actions">
+                <button class="btn btn-outline btn-sm" type="button" data-action="edit" data-id="${escapeHtml(r.id)}">Edit</button>
+                <button class="btn btn-outline btn-sm" type="button" data-action="delete" data-id="${escapeHtml(r.id)}" style="color:var(--red);">Padam</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderSettingsTab() {
+        $("inputStaffName").value = state.profile.name;
+        $("inputStaffId").value = state.profile.staffId;
+        $("inputRole").value = state.profile.role || "";
+        $("inputShiftHours").value = state.profile.shiftHours;
+
+        const isG = Boolean(currentUser && currentUser.isGoogle);
+        $("accountModeBadge").className = isG ? "status-badge google" : "status-badge idle";
+        $("accountModeBadge").textContent = isG ? "Akaun Google" : "Mod Tempatan";
+        $("settingsAccName").textContent = isG ? currentUser.displayName : state.profile.name;
+        $("settingsAccEmail").textContent = isG ? currentUser.email : "Data disimpan pada peranti ini";
+        $("btnSignOutOrSwitch").textContent = isG ? "Log Keluar" : "Log Masuk";
+        $("btnCloudSyncNow").classList.toggle("hidden", !isG);
+        renderAvatar($("settingsAvatar"), currentUser, state.profile.name);
+      }
+
+      function renderAll() {
+        applyTheme();
+        renderClockTab();
+        renderHistoryTab();
+        renderSettingsTab();
+        updateOnlineStatus();
+        updatePwaStatus();
+      }
+
+      // Clock actions
+      function handleClockIn() {
+        if (state.activeSession) return;
+        const now = Date.now();
+        const note = ($("sessionNote").value || "").trim();
+        state.activeSession = {
+          id: `sess_${now}`,
+          dateStr: formatDateKey(now),
+          staffName: state.profile.name,
+          staffId: state.profile.staffId,
+          location: state.selectedLocation,
+          note,
+          clockIn: now,
+          breaks: [],
+          events: [
+            {
+              type: "in",
+              label: "Clock In",
+              time: now,
+              note: state.selectedLocation + (note ? ` — ${note}` : "")
+            }
+          ]
+        };
+        $("sessionNote").value = "";
+        saveUserState();
+        renderClockTab();
+        showToast("Berjaya Clock In pada " + formatTime(now));
+      }
+
+      function handleBreakToggle() {
+        const s = state.activeSession;
+        if (!s) return;
+        const now = Date.now();
+        const note = ($("sessionNote").value || "").trim();
+
+        if (isOnBreak(s)) {
+          s.breaks[s.breaks.length - 1].end = now;
+          s.events.push({ type: "break-end", label: "Tamat Rehat", time: now, note: note || "" });
+          showToast("Rehat tamat. Selamat kembali bekerja!");
+        } else {
+          s.breaks.push({ start: now, end: null });
+          s.events.push({ type: "break-start", label: "Mula Rehat", time: now, note: note || "" });
+          showToast("Rehat dimulakan pada " + formatTime(now));
+        }
+        $("sessionNote").value = "";
+        saveUserState();
+        renderClockTab();
+      }
+
+      function handleClockOut() {
+        const s = state.activeSession;
+        if (!s) return;
+        const now = Date.now();
+        const note = ($("sessionNote").value || "").trim();
+
+        if (isOnBreak(s)) {
+          s.breaks[s.breaks.length - 1].end = now;
+          s.events.push({ type: "break-end", label: "Tamat Rehat (Automatik)", time: now, note: "" });
+        }
+
+        const breakMs = calcBreakMs(s.breaks, now);
+        s.events.push({ type: "out", label: "Clock Out", time: now, note: note || "Selesai syif" });
+
+        const completed = {
+          id: s.id,
+          dateStr: s.dateStr,
+          staffName: s.staffName,
+          staffId: s.staffId,
+          location: s.location,
+          note: [s.note, note].filter(Boolean).join(" | "),
+          clockIn: s.clockIn,
+          clockOut: now,
+          breakMs,
+          events: s.events
+        };
+
+        state.records.push(completed);
+        state.activeSession = null;
+        $("sessionNote").value = "";
+        saveUserState();
+        renderAll();
+        const netMs = Math.max(0, completed.clockOut - completed.clockIn - completed.breakMs);
+        showToast(`Clock Out berjaya! Jumlah kerja: ${formatShortHm(netMs)}`);
+      }
+
+      function exportCsv() {
+        const rows = getFilteredRecords();
+        if (rows.length === 0) {
+          showToast("Tiada rekod untuk dieksport.");
+          return;
+        }
+        const header = ["Tarikh", "Nama", "ID Pekerja", "Lokasi", "Clock In", "Clock Out", "Rehat (Minit)", "Jam Bersih", "Nota"];
+        const csvLines = [header.join(",")];
+        rows.forEach((r) => {
+          const breakMin = Math.round((r.breakMs || 0) / 60000);
+          const netHrs = (Math.max(0, r.clockOut - r.clockIn - (r.breakMs || 0)) / 3600000).toFixed(2);
+          const vals = [
+            r.dateStr,
+            r.staffName,
+            r.staffId,
+            r.location,
+            formatTime(r.clockIn),
+            formatTime(r.clockOut),
+            String(breakMin),
+            netHrs,
+            r.note || ""
+          ].map((v) => `"${String(v).replace(/"/g, '""')}"`);
+          csvLines.push(vals.join(","));
+        });
+        const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `rekod-clocking-v${APP_VERSION}-${formatDateKey(new Date())}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Fail CSV berjaya dimuat turun.");
+      }
+
+      function loadSampleData() {
+        const now = new Date();
+        const mk = (daysAgo, inH, inM, outH, outM, breakMin, loc, note) => {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo);
+          const clockIn = new Date(d.getFullYear(), d.getMonth(), d.getDate(), inH, inM).getTime();
+          const clockOut = new Date(d.getFullYear(), d.getMonth(), d.getDate(), outH, outM).getTime();
+          return {
+            id: `sample_${daysAgo}_${inH}${inM}`,
+            dateStr: formatDateKey(d),
+            staffName: state.profile.name,
+            staffId: state.profile.staffId,
+            location: loc,
+            note,
+            clockIn,
+            clockOut,
+            breakMs: breakMin * 60000,
+            events: [
+              { type: "in", label: "Clock In", time: clockIn, note: loc },
+              { type: "out", label: "Clock Out", time: clockOut, note: note || "Selesai syif" }
+            ]
+          };
+        };
+
+        const samples = [
+          mk(1, 8, 55, 18, 10, 60, "Pejabat", "Mesyuarat mingguan pasukan"),
+          mk(2, 9, 0, 18, 5, 60, "Kerja Dari Rumah", "Siapkan laporan bulanan"),
+          mk(3, 8, 45, 19, 30, 60, "Luar Tapak", "Lawatan pelanggan KL"),
+          mk(4, 9, 10, 17, 40, 60, "Pejabat", "Keluar awal urusan peribadi")
+        ];
+
+        const existingIds = new Set(state.records.map((r) => r.id));
+        samples.forEach((s) => {
+          if (!existingIds.has(s.id)) state.records.push(s);
+        });
+        saveUserState();
+        renderAll();
+        showToast("4 rekod contoh telah dimuatkan.");
+      }
+
+      function openManualModal(record) {
+        if (record) {
+          $("recordModalTitle").textContent = "Edit Rekod Kehadiran";
+          $("editRecordId").value = record.id;
+          $("recDate").value = record.dateStr;
+          const dIn = new Date(record.clockIn);
+          const dOut = new Date(record.clockOut);
+          $("recIn").value = `${pad(dIn.getHours())}:${pad(dIn.getMinutes())}`;
+          $("recOut").value = `${pad(dOut.getHours())}:${pad(dOut.getMinutes())}`;
+          $("recBreakMin").value = String(Math.round((record.breakMs || 0) / 60000));
+          $("recLocation").value = record.location || "Pejabat";
+          $("recNote").value = record.note || "";
+        } else {
+          $("recordModalTitle").textContent = "Tambah Rekod Manual";
+          $("editRecordId").value = "";
+          $("recDate").value = formatDateKey(new Date());
+          $("recIn").value = "09:00";
+          $("recOut").value = "18:00";
+          $("recBreakMin").value = "60";
+          $("recLocation").value = state.selectedLocation;
+          $("recNote").value = "";
+        }
+        openModal("recordModal");
+      }
+
+      // Event Listeners
+      $("btnGoogleSignIn").addEventListener("click", handleGoogleSignIn);
+
+      $("btnContinueGuest").addEventListener("click", () => {
+        currentUser = { uid: "local", displayName: "Mod Tempatan", email: "", photoURL: "", isGoogle: false };
+        meta.mode = "guest";
+        saveMeta();
+        loadUserState();
+        enterApp();
+      });
+
+      $("btnSignOutOrSwitch").addEventListener("click", async () => {
+        if (currentUser && currentUser.isGoogle) {
+          openConfirm("Log Keluar", "Anda akan log keluar daripada akaun Google ini. Data awan kekal selamat.", "Log Keluar", async () => {
+            if (fbAuth) {
+              try { await fbAuth.signOut(); } catch (e) {}
+            }
+            currentUser = null;
+            meta.mode = "none";
+            cloudSynced = false;
+            saveMeta();
+            showAuthScreen();
+            showToast("Anda telah log keluar.");
+          });
+        } else {
+          meta.mode = "none";
+          saveMeta();
+          showAuthScreen();
+        }
+      });
+
+      $("btnOpenFirebaseModal").addEventListener("click", () => {
+        const existing = getActiveFirebaseConfig();
+        $("firebaseConfigInput").value = existing ? JSON.stringify(existing, null, 2) : "";
+        openModal("firebaseModal");
+      });
+
+      $("btnSaveFirebaseConfig").addEventListener("click", async () => {
+        const raw = ($("firebaseConfigInput").value || "").trim();
+        try {
+          const parsed = JSON.parse(raw);
+          if (!parsed.apiKey || !parsed.authDomain || !parsed.projectId) {
+            showToast("Sila pastikan apiKey, authDomain & projectId ada.");
+            return;
+          }
+          safeSetJson(FB_CFG_KEY, parsed);
+          closeModal("firebaseModal");
+          showToast("Konfigurasi Firebase disimpan. Memuat semula...");
+          await initFirebaseIfConfigured();
+        } catch (e) {
+          showToast("Format JSON tidak sah. Semak tanda petikan & koma.");
+        }
+      });
+
+      $("btnResetFirebaseConfig").addEventListener("click", () => {
+        safeRemove(FB_CFG_KEY);
+        $("firebaseConfigInput").value = "";
+        firebaseReady = false;
+        closeModal("firebaseModal");
+        initFirebaseIfConfigured();
+        showToast("Konfigurasi Firebase dipadam.");
+      });
+
+      $("btnCloudSyncNow").addEventListener("click", async () => {
+        await pushToCloud(false);
+      });
+
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
+          if (tab === "history") renderHistoryTab();
+          if (tab === "settings") renderSettingsTab();
+        });
+      });
+
+      document.querySelectorAll("#locationChips .loc-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          state.selectedLocation = chip.dataset.loc;
+          saveUserState();
+          document.querySelectorAll("#locationChips .loc-chip").forEach((c) => {
+            c.classList.toggle("active", c === chip);
+          });
+        });
+      });
+
+      $("btnClockIn").addEventListener("click", handleClockIn);
+      $("btnBreak").addEventListener("click", handleBreakToggle);
+      $("btnClockOut").addEventListener("click", handleClockOut);
+
+      $("themeBtn").addEventListener("click", () => {
+        meta.theme = meta.theme === "dark" ? "light" : "dark";
+        saveMeta();
+        applyTheme();
+      });
+
+      $("installHeaderBtn").addEventListener("click", async () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const res = await deferredPrompt.userChoice;
+          if (res.outcome === "accepted") showToast("Terima kasih! Aplikasi sedang dipasang.");
+          deferredPrompt = null;
+          updatePwaStatus();
+        } else {
+          openModal("installModal");
+        }
+      });
+
+      $("btnPwaInstallCard").addEventListener("click", () => openModal("installModal"));
+
+      $("filterPeriod").addEventListener("change", renderHistoryTab);
+      $("filterQuery").addEventListener("input", renderHistoryTab);
+      $("btnExportCsv").addEventListener("click", exportCsv);
+      $("btnManualAdd").addEventListener("click", () => openManualModal(null));
+
+      $("recordList").addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        const rec = state.records.find((r) => r.id === id);
+        if (!rec) return;
+
+        if (action === "edit") {
+          openManualModal(rec);
+        } else if (action === "delete") {
+          openConfirm(
+            "Padam Rekod",
+            `Adakah anda pasti mahu memadam rekod pada ${formatDisplayDate(rec.dateStr)}?`,
+            "Padam",
+            () => {
+              state.records = state.records.filter((r) => r.id !== id);
+              saveUserState();
+              renderAll();
+              showToast("Rekod telah dipadam.");
+            }
+          );
+        }
+      });
+
+      $("recordForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const editId = $("editRecordId").value;
+        const dateStr = $("recDate").value;
+        const [inH, inM] = $("recIn").value.split(":").map(Number);
+        const [outH, outM] = $("recOut").value.split(":").map(Number);
+        const [y, mo, da] = dateStr.split("-").map(Number);
+        const clockIn = new Date(y, mo - 1, da, inH, inM).getTime();
+        const clockOut = new Date(y, mo - 1, da, outH, outM).getTime();
+
+        if (clockOut <= clockIn) {
+          showToast("Masa keluar mesti selepas masa masuk.");
+          return;
+        }
+
+        const breakMs = Math.max(0, Number($("recBreakMin").value) || 0) * 60000;
+        const location = $("recLocation").value;
+        const note = ($("recNote").value || "").trim();
+
+        if (editId) {
+          const idx = state.records.findIndex((r) => r.id === editId);
+          if (idx !== -1) {
+            state.records[idx] = {
+              ...state.records[idx],
+              dateStr,
+              clockIn,
+              clockOut,
+              breakMs,
+              location,
+              note
+            };
+          }
+          showToast("Rekod berjaya dikemaskini.");
+        } else {
+          state.records.push({
+            id: `manual_${Date.now()}`,
+            dateStr,
+            staffName: state.profile.name,
+            staffId: state.profile.staffId,
+            location,
+            note,
+            clockIn,
+            clockOut,
+            breakMs,
+            events: [
+              { type: "in", label: "Clock In (Manual)", time: clockIn, note: location },
+              { type: "out", label: "Clock Out (Manual)", time: clockOut, note: note || "Rekod manual" }
+            ]
+          });
+          showToast("Rekod manual berjaya ditambah.");
+        }
+
+        saveUserState();
+        closeModal("recordModal");
+        renderAll();
+      });
+
+      $("settingsForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.profile.name = ($("inputStaffName").value || "Pekerja").trim();
+        state.profile.staffId = ($("inputStaffId").value || "EMP-001").trim();
+        state.profile.role = ($("inputRole").value || "").trim();
+        state.profile.shiftHours = Math.max(1, Math.min(16, Number($("inputShiftHours").value) || 8));
+        saveUserState();
+        renderAll();
+        showToast("Tetapan profil disimpan.");
+      });
+
+      $("btnLoadSample").addEventListener("click", loadSampleData);
+
+      $("btnClearData").addEventListener("click", () => {
+        openConfirm(
+          "Padam Semua Rekod",
+          "Semua rekod sejarah dan sesi aktif bagi akaun ini akan dipadam.",
+          "Padam Semua",
+          () => {
+            state.activeSession = null;
+            state.records = [];
+            saveUserState();
+            renderAll();
+            showToast("Semua rekod telah dipadam.");
+          }
+        );
+      });
+
+      $("confirmOkBtn").addEventListener("click", () => {
+        if (typeof confirmCallback === "function") confirmCallback();
+        confirmCallback = null;
+        closeModal("confirmModal");
+      });
+
+      document.querySelectorAll("[data-close]").forEach((btn) => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+
+      document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+        bd.addEventListener("click", (e) => {
+          if (e.target === bd) bd.classList.remove("open");
+        });
+      });
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        updatePwaStatus();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredPrompt = null;
+        updatePwaStatus();
+        showToast("Aplikasi berjaya dipasang!");
+      });
+
+      window.addEventListener("online", () => {
+        updateOnlineStatus();
+        if (currentUser && currentUser.isGoogle) pullFromCloud();
+      });
+      window.addEventListener("offline", updateOnlineStatus);
+
+            // Register PWA Service Worker v1.2 when hosted over HTTP/HTTPS
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+      // Init
+      applyTheme();
+      updateOnlineStatus();
+      initFirebaseIfConfigured();
+      if (meta.mode === "guest") {
+        loadUserState();
+        enterApp();
+      } else {
+        showAuthScreen();
+      }
+    })();
+  </script>
+</body>
+</html>
